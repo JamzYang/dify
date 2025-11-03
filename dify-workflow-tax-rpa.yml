@@ -284,6 +284,9 @@ workflow:
     # 3. 参数提取节点
     - data:
         desc: '提取任务所需参数'
+        context:
+          enabled: false
+          variable_selector: []
         instruction: |
           从用户消息中提取以下参数：
           1. client_id: 客户识别号或纳税人识别号（必需）
@@ -413,6 +416,9 @@ workflow:
     # 6. 澄清响应节点
     - data:
         desc: '返回澄清问题'
+        context:
+          enabled: false
+          variable_selector: []
         model:
           completion_params:
             temperature: 0.7
