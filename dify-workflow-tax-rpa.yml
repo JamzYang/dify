@@ -1,0 +1,574 @@
+# Dify 工作流 DSL - 财税 RPA 智能助手 v0.1
+# 最后更新：2025-11-03
+# 说明：本工作流实现了意图识别、参数澄清、任务派发的核心流程
+
+app:
+  description: '通过对话方式触发和监控财税RPA任务'
+  icon: 🤖
+  icon_background: '#1C64F2'
+  mode: workflow
+  name: 财税RPA智能助手
+  use_icon_as_answer_icon: false
+
+dependencies:
+- current_identifier: null
+  type: marketplace
+  value:
+    marketplace_plugin_unique_identifier: langgenius/openai:0.2.6@e2665624a156f52160927bceac9e169bd7e5ae6b936ae82575e14c90af390e6e
+    version: null
+
+kind: app
+version: 0.4.0
+
+workflow:
+  # 会话变量 - 贯穿整个流程
+  conversation_variables:
+  - description: '客户识别号（纳税人识别号）'
+    id: aaaa1111-2222-3333-4444-555566667777
+    name: client_id
+    selector:
+    - conversation
+    - client_id
+    value: ''
+    value_type: string
+  - description: '用户意图类型'
+    id: bbbb1111-2222-3333-4444-555566667777
+    name: intent_type
+    selector:
+    - conversation
+    - intent_type
+    value: ''
+    value_type: string
+  - description: '任务ID'
+    id: cccc1111-2222-3333-4444-555566667777
+    name: task_id
+    selector:
+    - conversation
+    - task_id
+    value: ''
+    value_type: string
+
+  # 环境变量配置
+  environment_variables:
+  - id: dddd1111-2222-3333-4444-555566667777
+    name: EXECUTOR_GATEWAY_URL
+    value: 'http://executor-gateway:8080'
+    value_type: string
+
+  # 功能特性配置
+  features:
+    file_upload:
+      allowed_file_extensions:
+      - .pdf
+      - .xlsx
+      - .jpg
+      allowed_file_types:
+      - document
+      - image
+      enabled: true
+      image:
+        enabled: true
+        number_limits: 3
+        transfer_methods:
+        - local_file
+    opening_statement: |
+      你好！我是财税 RPA 智能助手 🤖
+      
+      我可以帮助你：
+      - 📋 查询发票信息
+      - 📊 生成财税报表
+      - 📝 协助税务申报
+      - 🧾 开具发票
+      
+      请告诉我你需要什么帮助？
+    retriever_resource:
+      enabled: false
+    sensitive_word_avoidance:
+      enabled: false
+    speech_to_text:
+      enabled: false
+    suggested_questions:
+    - 查询本月的进项发票
+    - 生成第三季度增值税申报表
+    - 开具一张专票
+    suggested_questions_after_answer:
+      enabled: true
+    text_to_speech:
+      enabled: false
+
+  # 工作流图定义
+  graph:
+    # 边（节点连接关系）
+    edges:
+    # 起始 -> 意图识别
+    - data:
+        isInIteration: false
+        sourceType: start
+        targetType: llm
+      id: start-to-intent
+      source: '1001'
+      sourceHandle: source
+      target: '1002'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    # 意图识别 -> 参数提取
+    - data:
+        isInIteration: false
+        sourceType: llm
+        targetType: parameter-extractor
+      id: intent-to-extractor
+      source: '1002'
+      sourceHandle: source
+      target: '1003'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    # 参数提取 -> 检查完整性
+    - data:
+        isInIteration: false
+        sourceType: parameter-extractor
+        targetType: if-else
+      id: extractor-to-check
+      source: '1003'
+      sourceHandle: source
+      target: '1004'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    # 参数不完整 -> 澄清
+    - data:
+        isInIteration: false
+        sourceType: if-else
+        targetType: llm
+      id: check-false-to-clarify
+      source: '1004'
+      sourceHandle: 'false'
+      target: '1005'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    # 澄清 -> 返回
+    - data:
+        isInIteration: false
+        sourceType: llm
+        targetType: answer
+      id: clarify-to-answer
+      source: '1005'
+      sourceHandle: source
+      target: '1006'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    # 参数完整 -> 派发任务
+    - data:
+        isInIteration: false
+        sourceType: if-else
+        targetType: http-request
+      id: check-true-to-dispatch
+      source: '1004'
+      sourceHandle: 'true'
+      target: '1007'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    # 派发任务 -> 赋值任务ID
+    - data:
+        isInIteration: false
+        sourceType: http-request
+        targetType: assigner
+      id: dispatch-to-assign
+      source: '1007'
+      sourceHandle: source
+      target: '1008'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    # 赋值任务ID -> 生成响应
+    - data:
+        isInIteration: false
+        sourceType: assigner
+        targetType: template-transform
+      id: assign-to-template
+      source: '1008'
+      sourceHandle: source
+      target: '1009'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    # 生成响应 -> 返回结果
+    - data:
+        isInIteration: false
+        sourceType: template-transform
+        targetType: answer
+      id: template-to-answer
+      source: '1009'
+      sourceHandle: source
+      target: '1010'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+
+    # 节点（工作流步骤）
+    nodes:
+    # 1. 起始节点
+    - data:
+        desc: '接收用户消息'
+        selected: false
+        title: Start
+        type: start
+        variables: []
+      height: 52
+      id: '1001'
+      position:
+        x: 80
+        y: 300
+      positionAbsolute:
+        x: 80
+        y: 300
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+
+    # 2. LLM 意图识别节点
+    - data:
+        context:
+          enabled: false
+          variable_selector: []
+        desc: '识别用户意图并分类'
+        model:
+          completion_params:
+            temperature: 0.1
+          mode: chat
+          name: gpt-4o
+          provider: langgenius/openai/openai
+        prompt_template:
+        - id: prompt-system-1
+          role: system
+          text: |
+            你是一个财税RPA助手，负责识别用户意图。
+            
+            请从以下类型中选择一个：
+            - invoice_query: 发票查询
+            - tax_filing: 税务申报
+            - report_generation: 报表生成
+            - invoice_issuance: 发票开具
+            - unknown: 未知意图
+            
+            请只返回意图类型，不要包含其他内容。
+        - id: prompt-user-1
+          role: user
+          text: '{{#sys.query#}}'
+        selected: false
+        title: 意图识别
+        type: llm
+        variables: []
+        vision:
+          enabled: false
+      height: 88
+      id: '1002'
+      position:
+        x: 380
+        y: 300
+      positionAbsolute:
+        x: 380
+        y: 300
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+
+    # 3. 参数提取节点
+    - data:
+        desc: '提取任务所需参数'
+        instruction: |
+          从用户消息中提取以下参数：
+          1. client_id: 客户识别号或纳税人识别号（必需）
+          2. date_range: 时间范围（可选）
+          3. invoice_type: 发票类型（可选）
+          4. amount: 金额（可选）
+        model:
+          completion_params:
+            temperature: 0.1
+          mode: chat
+          name: gpt-4o
+          provider: langgenius/openai/openai
+        parameters:
+        - description: '客户识别号（纳税人识别号）'
+          form: llm
+          name: client_id
+          required: true
+          type: string
+        - description: '时间范围，格式：YYYY-MM-DD to YYYY-MM-DD'
+          form: llm
+          name: date_range
+          required: false
+          type: string
+        - description: '发票类型：专票/普票'
+          form: llm
+          name: invoice_type
+          required: false
+          type: string
+        query:
+        - '1002'
+        - text
+        reasoning_mode: prompt
+        selected: false
+        title: 参数提取
+        type: parameter-extractor
+      height: 88
+      id: '1003'
+      position:
+        x: 680
+        y: 300
+      positionAbsolute:
+        x: 680
+        y: 300
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+
+    # 4. IF/ELSE 检查参数完整性
+    - data:
+        cases:
+        - case_id: case-complete
+          conditions:
+          - comparison_operator: is not empty
+            id: cond-client-id
+            value: ''
+            varType: string
+            variable_selector:
+            - '1003'
+            - client_id
+          id: case-complete
+          logical_operator: and
+        desc: '检查必需参数是否完整'
+        selected: false
+        title: 检查参数完整性
+        type: if-else
+      height: 126
+      id: '1004'
+      position:
+        x: 980
+        y: 300
+      positionAbsolute:
+        x: 980
+        y: 300
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+
+    # 5. LLM 参数澄清节点
+    - data:
+        context:
+          enabled: false
+          variable_selector: []
+        desc: '向用户询问缺失参数'
+        model:
+          completion_params:
+            temperature: 0.7
+          mode: chat
+          name: gpt-4o
+          provider: langgenius/openai/openai
+        prompt_template:
+        - id: prompt-clarify-1
+          role: system
+          text: |
+            用户想要执行财税操作，但缺少必要参数。
+            
+            请友好地询问用户提供以下信息：
+            - 客户识别号（纳税人识别号）
+            
+            一次只询问一个参数，提供必要的示例帮助用户理解。
+        - id: prompt-clarify-2
+          role: user
+          text: '用户原始消息：{{#sys.query#}}'
+        selected: false
+        title: 参数澄清
+        type: llm
+        variables: []
+        vision:
+          enabled: false
+      height: 88
+      id: '1005'
+      position:
+        x: 1280
+        y: 180
+      positionAbsolute:
+        x: 1280
+        y: 180
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+
+    # 6. 澄清响应节点
+    - data:
+        desc: '返回澄清问题'
+        model:
+          completion_params:
+            temperature: 0.7
+          mode: chat
+          name: gpt-4o
+          provider: openai
+        prompt_template:
+        - id: response-1
+          role: system
+          text: |
+            你是一个专业的财税助手，请根据上下文信息回答用户的问题。
+        - id: response-2
+          role: user
+          text: '{{#1005.text#}}'
+        selected: false
+        title: 澄清响应
+        type: llm
+        variables: []
+      height: 88
+      id: '1006'
+      position:
+        x: 1580
+        y: 180
+      positionAbsolute:
+        x: 1580
+        y: 180
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+
+    # 7. HTTP 请求 - 派发任务
+    - data:
+        authorization:
+          config:
+            api_key: ''
+            header: ''
+          type: no-auth
+        body:
+          data: |
+            {
+              "intent_type": "{{#1002.text#}}",
+              "client_id": "{{#1003.client_id#}}",
+              "date_range": "{{#1003.date_range#}}",
+              "invoice_type": "{{#1003.invoice_type#}}",
+              "conversation_id": "{{#sys.conversation_id#}}",
+              "user_id": "{{#sys.user_id#}}"
+            }
+          type: json
+        desc: '调用执行器网关API派发任务'
+        headers: 'Content-Type: application/json'
+        method: post
+        selected: false
+        timeout:
+          max_connect_timeout: 0
+          max_read_timeout: 0
+          max_write_timeout: 0
+        title: 派发任务到执行器
+        type: http-request
+        url: '{{#env.EXECUTOR_GATEWAY_URL#}}/api/tasks/dispatch'
+        variables: []
+      height: 88
+      id: '1007'
+      position:
+        x: 1280
+        y: 400
+      positionAbsolute:
+        x: 1280
+        y: 400
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+
+    # 8. 赋值节点 - 保存任务ID
+    - data:
+        assigned_variable_selector:
+        - conversation
+        - task_id
+        desc: '将任务ID保存到会话变量'
+        input_variable_selector:
+        - '1007'
+        - body
+        - task_id
+        selected: false
+        title: 保存任务ID
+        type: assigner
+        write_mode: over-write
+      height: 88
+      id: '1008'
+      position:
+        x: 1580
+        y: 400
+      positionAbsolute:
+        x: 1580
+        y: 400
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+
+    # 9. 模板转换 - 生成响应消息
+    - data:
+        desc: '格式化返回消息'
+        selected: false
+        template: |
+          ✅ 任务已成功创建！
+          
+          **任务详情**
+          - 任务ID: `{{#1008.output#}}`
+          - 意图类型: {{#1002.text#}}
+          - 客户ID: {{#1003.client_id#}}
+          
+          任务正在执行中，请稍候...
+        title: 生成响应消息
+        type: template-transform
+        variables: []
+      height: 88
+      id: '1009'
+      position:
+        x: 1880
+        y: 400
+      positionAbsolute:
+        x: 1880
+        y: 400
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+
+    # 10. 应答节点 - 返回结果
+    - data:
+        desc: '返回任务创建结果'
+        outputs:
+        - value_selector:
+          - '1009'
+          - output
+          value_type: string
+          variable: answer
+        selected: false
+        title: 返回结果
+        type: end
+      height: 88
+      id: '1010'
+      position:
+        x: 2180
+        y: 400
+      positionAbsolute:
+        x: 2180
+        y: 400
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242

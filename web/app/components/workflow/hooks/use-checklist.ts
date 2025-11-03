@@ -132,8 +132,25 @@ export const useChecklist = (nodes: Node[], edges: Edge[]) => {
       }
 
       if (node.type === CUSTOM_NODE) {
+        if (!node.data.type) {
+          console.error('Node with undefined type:', node)
+        }
+        else if (!nodesExtraData) {
+          console.error('nodesExtraData is undefined')
+        }
+        else if (!nodesExtraData[node.data.type]) {
+          console.error(`No entry in nodesExtraData for type: ${node.data.type}`, {
+            availableTypes: Object.keys(nodesExtraData),
+            nodeData: node.data,
+          })
+        }
         const checkData = getCheckData(node.data)
-        let { errorMessage } = nodesExtraData![node.data.type].checkValid(checkData, t, moreDataForCheckValid)
+        const nodeTypeData = nodesExtraData?.[node.data.type]
+        if (!nodeTypeData) {
+          console.error('No node type data found for type:', node.data.type)
+          return []
+        }
+        let { errorMessage } = nodeTypeData.checkValid(checkData, t, moreDataForCheckValid)
 
         if (!errorMessage) {
           const availableVars = map[node.id].availableVars
