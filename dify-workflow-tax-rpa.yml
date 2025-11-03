@@ -6,16 +6,16 @@ app:
   description: '通过对话方式触发和监控财税RPA任务'
   icon: 🤖
   icon_background: '#1C64F2'
-  mode: workflow
+  mode: advanced-chat
   name: 财税RPA智能助手
   use_icon_as_answer_icon: false
 
 dependencies:
-- current_identifier: null
-  type: marketplace
-  value:
-    marketplace_plugin_unique_identifier: langgenius/openai:0.2.6@e2665624a156f52160927bceac9e169bd7e5ae6b936ae82575e14c90af390e6e
-    version: null
+# - current_identifier: null
+#   type: marketplace
+#   value:
+#     marketplace_plugin_unique_identifier: langgenius/deepseek:0.0.6
+#     version: null
 
 kind: app
 version: 0.4.0
@@ -240,10 +240,10 @@ workflow:
         desc: '识别用户意图并分类'
         model:
           completion_params:
-            temperature: 0.1
+            temperature: 0
           mode: chat
-          name: gpt-4o
-          provider: langgenius/openai/openai
+          name: deepseek-chat
+          provider: deepseek
         prompt_template:
         - id: prompt-system-1
           role: system
@@ -292,10 +292,10 @@ workflow:
           4. amount: 金额（可选）
         model:
           completion_params:
-            temperature: 0.1
+            temperature: 0
           mode: chat
-          name: gpt-4o
-          provider: langgenius/openai/openai
+          name: deepseek-chat
+          provider: deepseek
         parameters:
         - description: '客户识别号（纳税人识别号）'
           form: llm
@@ -336,7 +336,7 @@ workflow:
     # 4. IF/ELSE 检查参数完整性
     - data:
         cases:
-        - case_id: case-complete
+        - case_id: 'true'
           conditions:
           - comparison_operator: is not empty
             id: cond-client-id
@@ -345,7 +345,7 @@ workflow:
             variable_selector:
             - '1003'
             - client_id
-          id: case-complete
+          id: 'true'
           logical_operator: and
         desc: '检查必需参数是否完整'
         selected: false
@@ -375,8 +375,8 @@ workflow:
           completion_params:
             temperature: 0.7
           mode: chat
-          name: gpt-4o
-          provider: langgenius/openai/openai
+          name: deepseek-chat
+          provider: deepseek
         prompt_template:
         - id: prompt-clarify-1
           role: system
@@ -417,8 +417,8 @@ workflow:
           completion_params:
             temperature: 0.7
           mode: chat
-          name: gpt-4o
-          provider: openai
+          name: deepseek-chat
+          provider: deepseek
         prompt_template:
         - id: response-1
           role: system
@@ -548,17 +548,12 @@ workflow:
       width: 242
 
     # 10. 应答节点 - 返回结果
-    - data:
+    - data:        
+        answer: "成功创建任务: {{#1002.text#}}"
         desc: '返回任务创建结果'
-        outputs:
-        - value_selector:
-          - '1009'
-          - output
-          value_type: string
-          variable: answer
         selected: false
         title: 返回结果
-        type: end
+        type: answer
       height: 88
       id: '1010'
       position:
